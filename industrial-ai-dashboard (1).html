@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS-PM | Predictive Maintenance AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+:root{
+  --ng:#00ff88;--na:#ffaa00;--nr:#ff3366;--nb:#00d4ff;
+  --bg:#020408;--bg2:rgba(4,20,35,0.72);
+  --bd:rgba(0,255,136,0.12);--bg3:rgba(0,255,136,0.4);
+  --tp:#e8f8f0;--tm:rgba(180,220,200,0.5);
+  --fm:'Share Tech Mono',monospace;--fd:'Orbitron',sans-serif;--fb:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--tp);font-family:var(--fb);overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,136,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(0,255,136,.05) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,rgba(0,212,255,.04) 0%,transparent 50%),radial-gradient(ellipse at 50% 100%,rgba(255,170,0,.04) 0%,transparent 50%);pointer-events:none;z-index:0;}
+/* HEADER */
+.hdr{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;background:rgba(2,10,18,.97);border-bottom:1px solid var(--bd);backdrop-filter:blur(20px);flex-shrink:0;}
+.hdr-left{display:flex;align-items:center;gap:14px;}
+.logo-tcs{font-family:var(--fd);font-size:22px;font-weight:900;color:#fff;letter-spacing:4px;text-shadow:0 0 24px rgba(0,212,255,.9);}
+.logo-badge{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);border-radius:4px;padding:2px 8px;font-family:var(--fm);font-size:9px;color:var(--nb);letter-spacing:2px;}
+.hdr-title{position:absolute;left:50%;transform:translateX(-50%);text-align:center;}
+.hdr-title h1{font-family:var(--fd);font-size:14px;font-weight:700;letter-spacing:5px;color:var(--ng);text-shadow:0 0 24px rgba(0,255,136,.6);}
+.hdr-title span{font-family:var(--fm);font-size:9px;color:var(--tm);letter-spacing:2px;}
+.hdr-right{display:flex;align-items:center;gap:14px;}
+.spill{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.2);font-family:var(--fm);font-size:10px;color:var(--ng);}
+.pdot{width:6px;height:6px;border-radius:50%;background:var(--ng);box-shadow:0 0 8px var(--ng);animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+.clock{font-family:var(--fm);font-size:12px;color:var(--tm);letter-spacing:2px;}
+/* LAYOUT */
+.app-body{display:flex;flex:1;overflow:hidden;position:relative;z-index:1;}
+/* SIDEBAR */
+.sidebar{width:68px;background:rgba(2,8,14,.92);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:2px;flex-shrink:0;backdrop-filter:blur(20px);}
+.ni{width:50px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:8px;cursor:pointer;transition:all .2s;border:1px solid transparent;}
+.ni:hover,.ni.active{background:rgba(0,255,136,.08);border-color:rgba(0,255,136,.2);}
+.ni svg{width:20px;height:20px;color:rgba(180,220,200,.3);transition:all .2s;}
+.ni.active svg,.ni:hover svg{color:var(--ng);filter:drop-shadow(0 0 5px rgba(0,255,136,.7));}
+.nlbl{font-family:var(--fm);font-size:7px;color:var(--tm);letter-spacing:1px;text-transform:uppercase;}
+.ni.active .nlbl{color:var(--ng);}
+.sdiv{width:34px;height:1px;background:var(--bd);margin:6px 0;}
+/* MAIN */
+.mc{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;}
+.mc::-webkit-scrollbar{width:4px;}
+.mc::-webkit-scrollbar-thumb{background:rgba(0,255,136,.2);border-radius:2px;}
+.panel{display:none;flex-direction:column;gap:12px;}
+.panel.active{display:flex;}
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:14px;backdrop-filter:blur(16px);position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,255,136,.35),transparent);}
+.ct{font-family:var(--fd);font-size:10px;font-weight:700;letter-spacing:3px;color:var(--ng);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.ct svg{width:13px;height:13px;}
+.ctr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.ctr .ct{margin:0;}
+/* KPI */
+.krow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.kpi{background:rgba(0,255,136,.04);border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:center;position:relative;overflow:hidden;transition:border-color .2s;cursor:default;}
+.kpi:hover{border-color:var(--bg3);}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:0 0 8px 8px;}
+.kpi.g::after{background:linear-gradient(90deg,transparent,var(--ng),transparent);}
+.kpi.a::after{background:linear-gradient(90deg,transparent,var(--na),transparent);}
+.kpi.r::after{background:linear-gradient(90deg,transparent,var(--nr),transparent);}
+.kpi.b::after{background:linear-gradient(90deg,transparent,var(--nb),transparent);}
+.klbl{font-family:var(--fm);font-size:8px;color:var(--tm);letter-spacing:1px;margin-bottom:5px;text-transform:uppercase;}
+.kval{font-family:var(--fd);font-size:24px;font-weight:900;line-height:1;margin-bottom:3px;}
+.kpi.g .kval{color:var(--ng);text-shadow:0 0 18px rgba(0,255,136,.5);}
+.kpi.a .kval{color:var(--na);text-shadow:0 0 18px rgba(255,170,0,.5);}
+.kpi.r .kval{color:var(--nr);text-shadow:0 0 18px rgba(255,51,102,.5);}
+.kpi.b .kval{color:var(--nb);text-shadow:0 0 18px rgba(0,212,255,.5);}
+.ksub{font-family:var(--fm);font-size:8px;color:var(--tm);}
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.g3{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;}
+/* EQ ROW */
+.eql{display:flex;flex-direction:column;gap:7px;}
+.eqr{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;background:rgba(0,255,136,.03);border:1px solid var(--bd);transition:all .2s;cursor:default;}
+.eqr:hover{background:rgba(0,255,136,.06);border-color:rgba(0,255,136,.22);}
+.eqic{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.eqic.g{background:rgba(0,255,136,.1);} .eqic.a{background:rgba(255,170,0,.1);} .eqic.r{background:rgba(255,51,102,.1);} .eqic.b{background:rgba(0,212,255,.1);}
+.eqic svg{width:18px;height:18px;}
+.eqic.g svg{color:var(--ng);} .eqic.a svg{color:var(--na);} .eqic.r svg{color:var(--nr);} .eqic.b svg{color:var(--nb);}
+.eqn{font-family:var(--fb);font-weight:600;font-size:13px;color:var(--tp);}
+.eqs{font-family:var(--fm);font-size:9px;color:var(--tm);margin-top:1px;}
+.ebw{width:80px;}
+.eblbl{font-family:var(--fm);font-size:8px;color:var(--tm);margin-bottom:2px;text-align:right;}
+.ebbg{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.ebbf{height:100%;border-radius:2px;}
+.rb{padding:2px 7px;border-radius:4px;font-family:var(--fm);font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;}
+.rb.low{background:rgba(0,255,136,.12);color:var(--ng);border:1px solid rgba(0,255,136,.3);}
+.rb.med{background:rgba(255,170,0,.12);color:var(--na);border:1px solid rgba(255,170,0,.3);}
+.rb.high{background:rgba(255,51,102,.12);color:var(--nr);border:1px solid rgba(255,51,102,.3);}
+/* ACTIVITY */
+.af{display:flex;flex-direction:column;gap:0;max-height:240px;overflow-y:auto;}
+.af::-webkit-scrollbar{width:3px;}
+.af::-webkit-scrollbar-thumb{background:var(--bd);}
+.ai{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(0,255,136,.05);align-items:flex-start;}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.dot.g{background:var(--ng);box-shadow:0 0 6px var(--ng);}
+.dot.a{background:var(--na);box-shadow:0 0 6px var(--na);}
+.dot.r{background:var(--nr);box-shadow:0 0 6px var(--nr);}
+.dot.b{background:var(--nb);box-shadow:0 0 6px var(--nb);}
+.at{font-family:var(--fb);font-size:12px;color:var(--tp);line-height:1.4;}
+.atm{font-family:var(--fm);font-size:9px;color:var(--tm);margin-top:2px;}
+/* TREND */
+.tw{position:relative;height:72px;}
+canvas.tc{width:100%!important;height:72px!important;}
+/* FLOOR */
+.fr{display:flex;gap:12px;align-items:center;justify-content:space-around;padding:8px 0;}
+.feq{text-align:center;cursor:pointer;transition:transform .2s;}
+.feq:hover{transform:scale(1.08);}
+.flbl{font-family:var(--fm);font-size:8px;letter-spacing:1px;margin-top:4px;}
+.fsub{font-family:var(--fm);font-size:7px;margin-top:1px;}
+/* HEATMAP */
+.hmg{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;}
+.hmc{aspect-ratio:1;border-radius:3px;cursor:pointer;transition:transform .15s;position:relative;}
+.hmc:hover{transform:scale(1.35);z-index:10;}
+.hmc[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:rgba(2,10,20,.97);border:1px solid var(--bg3);color:var(--tp);font-family:var(--fm);font-size:9px;padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:100;}
+/* LOG */
+.la{width:100%;height:148px;background:rgba(0,0,0,.45);border:1px solid var(--bd);border-radius:8px;padding:12px;color:var(--ng);font-family:var(--fm);font-size:11px;line-height:1.7;resize:none;outline:none;transition:border-color .2s;}
+.la:focus{border-color:var(--bg3);}
+.la::placeholder{color:rgba(0,255,136,.2);}
+.sb{display:flex;align-items:center;gap:8px;padding:9px 22px;background:rgba(0,255,136,.1);border:1px solid var(--ng);border-radius:6px;color:var(--ng);font-family:var(--fd);font-size:11px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.sb:hover{background:rgba(0,255,136,.2);box-shadow:0 0 20px rgba(0,255,136,.2);}
+.sov{display:none;position:absolute;inset:0;background:rgba(2,8,14,.93);border-radius:10px;z-index:20;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+.sov.active{display:flex;}
+.sbeam{width:280px;height:2px;background:linear-gradient(90deg,transparent,var(--ng),transparent);position:relative;overflow:hidden;border-radius:1px;}
+.sbeam::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);animation:scanB 1.1s linear infinite;}
+@keyframes scanB{0%{transform:translateX(-100%);}100%{transform:translateX(100%);}}
+.ss{font-family:var(--fm);font-size:11px;color:var(--ng);letter-spacing:2px;animation:blk .8s step-end infinite;}
+@keyframes blk{0%,100%{opacity:1;}50%{opacity:.3;}}
+.sp{width:280px;height:4px;background:rgba(0,255,136,.1);border-radius:2px;overflow:hidden;}
+.spf{height:100%;background:var(--ng);box-shadow:0 0 8px var(--ng);border-radius:2px;transition:width .3s ease;width:0%;}
+.fds{display:none;flex-direction:column;gap:9px;}
+.fds.show{display:flex;}
+.fi{padding:11px;border-radius:8px;border-left:3px solid;display:flex;flex-direction:column;gap:3px;}
+.fi.crit{border-color:var(--nr);background:rgba(255,51,102,.06);}
+.fi.warn{border-color:var(--na);background:rgba(255,170,0,.06);}
+.fi.info{border-color:var(--nb);background:rgba(0,212,255,.06);}
+.fitg{font-family:var(--fm);font-size:8px;letter-spacing:2px;text-transform:uppercase;font-weight:600;}
+.fi.crit .fitg{color:var(--nr);}.fi.warn .fitg{color:var(--na);}.fi.info .fitg{color:var(--nb);}
+.fitn{font-family:var(--fb);font-size:13px;font-weight:600;color:var(--tp);}
+.fid{font-family:var(--fm);font-size:10px;color:var(--tm);line-height:1.5;}
+.fic{font-family:var(--fm);font-size:9px;color:var(--tm);margin-top:3px;}
+/* SCHEDULE */
+.gw{overflow-x:auto;}
+.gw::-webkit-scrollbar{height:4px;}
+.gw::-webkit-scrollbar-thumb{background:var(--bd);}
+.gant{min-width:680px;display:flex;flex-direction:column;gap:5px;}
+.ghdr{display:flex;padding-left:152px;}
+.gday{flex:1;text-align:center;font-family:var(--fm);font-size:8px;color:var(--tm);letter-spacing:1px;}
+.grow{display:flex;align-items:center;height:26px;}
+.glbl{width:152px;flex-shrink:0;font-family:var(--fb);font-size:11px;color:var(--tp);padding-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gtrk{flex:1;height:100%;background:rgba(255,255,255,.025);border-radius:3px;position:relative;}
+.gbar{position:absolute;top:3px;height:20px;border-radius:3px;display:flex;align-items:center;padding:0 7px;font-family:var(--fm);font-size:9px;overflow:hidden;white-space:nowrap;transition:opacity .2s;}
+.gbar:hover{opacity:.8;}
+.gbar.br{background:rgba(255,51,102,.7);color:#fff;box-shadow:0 0 10px rgba(255,51,102,.4);}
+.gbar.ba{background:rgba(255,170,0,.7);color:#000;box-shadow:0 0 10px rgba(255,170,0,.4);}
+.gbar.bb{background:rgba(0,212,255,.6);color:#000;box-shadow:0 0 10px rgba(0,212,255,.4);}
+.gbar.bg{background:rgba(0,255,136,.5);color:#000;box-shadow:0 0 10px rgba(0,255,136,.3);}
+.stbl{width:100%;border-collapse:collapse;}
+.stbl th{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--tm);padding:7px 10px;text-align:left;border-bottom:1px solid var(--bd);}
+.stbl td{padding:9px 10px;border-bottom:1px solid rgba(0,255,136,.04);font-family:var(--fb);font-size:13px;color:var(--tp);vertical-align:middle;}
+.stbl tr:hover td{background:rgba(0,255,136,.03);}
+.pp{padding:2px 7px;border-radius:3px;font-family:var(--fm);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:1px;}
+.pp.p1{background:rgba(255,51,102,.15);color:var(--nr);border:1px solid rgba(255,51,102,.3);}
+.pp.p2{background:rgba(255,170,0,.15);color:var(--na);border:1px solid rgba(255,170,0,.3);}
+.pp.p3{background:rgba(0,212,255,.15);color:var(--nb);border:1px solid rgba(0,212,255,.3);}
+.pp.p4{background:rgba(0,255,136,.1);color:var(--ng);border:1px solid rgba(0,255,136,.2);}
+.rt{display:flex;align-items:center;gap:5px;cursor:pointer;font-family:var(--fm);font-size:9px;color:var(--nb);border:none;background:none;padding:3px 7px;border-radius:4px;transition:background .15s;letter-spacing:1px;}
+.rt:hover{background:rgba(0,212,255,.08);}
+.rdrop{display:none;background:rgba(0,14,28,.97);border:1px solid rgba(0,212,255,.2);border-radius:8px;padding:11px;margin-top:5px;font-family:var(--fm);font-size:10px;color:var(--tp);line-height:1.6;}
+.rdrop.open{display:block;animation:fadeIn .2s ease;}
+.rdrop .ail{font-family:var(--fd);font-size:8px;letter-spacing:2px;color:var(--nb);margin-bottom:6px;text-transform:uppercase;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+.fbr{display:flex;gap:6px;flex-wrap:wrap;}
+.fb{padding:4px 12px;border-radius:4px;border:1px solid var(--bd);background:transparent;color:var(--tm);font-family:var(--fm);font-size:9px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .15s;}
+.fb.active{background:rgba(0,255,136,.1);border-color:var(--ng);color:var(--ng);}
+.bsm{padding:5px 12px;border-radius:4px;border:1px solid var(--bd);background:rgba(0,255,136,.06);color:var(--ng);font-family:var(--fm);font-size:9px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .15s;}
+.bsm:hover{background:rgba(0,255,136,.12);}
+/* AI QUERY PAGE */
+.aql{display:grid;grid-template-columns:1fr 300px;gap:12px;flex:1;min-height:0;}
+.aqc{display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--bd);border-radius:10px;overflow:hidden;backdrop-filter:blur(16px);position:relative;}
+.aqc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,255,136,.35),transparent);z-index:1;}
+.aqhdr{padding:12px 16px;background:rgba(0,255,136,.06);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;}
+.aqav{width:36px;height:36px;border-radius:8px;background:rgba(0,255,136,.12);border:1px solid rgba(0,255,136,.3);display:flex;align-items:center;justify-content:center;}
+.aqav svg{width:20px;height:20px;color:var(--ng);}
+.aqt{font-family:var(--fd);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--ng);}
+.aqs{font-family:var(--fm);font-size:8px;color:var(--tm);}
+.aqms{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0;}
+.aqms::-webkit-scrollbar{width:3px;}
+.aqms::-webkit-scrollbar-thumb{background:var(--bd);}
+.msg{display:flex;gap:8px;max-width:100%;animation:fadeIn .25s ease;}
+.msg.user{flex-direction:row-reverse;}
+.mbub{padding:9px 13px;border-radius:10px;font-family:var(--fb);font-size:13px;line-height:1.5;max-width:82%;}
+.msg.ai .mbub{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.14);color:var(--tp);border-bottom-left-radius:3px;}
+.msg.user .mbub{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2);color:var(--tp);border-bottom-right-radius:3px;}
+.mic{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.msg.ai .mic{background:rgba(0,255,136,.12);border:1px solid rgba(0,255,136,.3);}
+.msg.user .mic{background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.3);}
+.mic svg{width:14px;height:14px;}
+.msg.ai .mic svg{color:var(--ng);}
+.msg.user .mic svg{color:var(--nb);}
+.tdots{display:flex;gap:4px;padding:4px 0;}
+.tdots span{width:6px;height:6px;border-radius:50%;background:var(--ng);animation:tB 1s infinite;}
+.tdots span:nth-child(2){animation-delay:.15s;}
+.tdots span:nth-child(3){animation-delay:.3s;}
+@keyframes tB{0%,60%,100%{transform:translateY(0);opacity:.4;}30%{transform:translateY(-5px);opacity:1;}}
+.aqsugg{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-top:1px solid rgba(0,255,136,.05);}
+.sugg{padding:4px 10px;border-radius:20px;background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.15);color:var(--nb);font-family:var(--fm);font-size:9px;cursor:pointer;transition:all .15s;letter-spacing:.5px;}
+.sugg:hover{background:rgba(0,212,255,.12);}
+.aqir{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd);background:rgba(0,0,0,.3);}
+.aqin{flex:1;background:rgba(0,0,0,.5);border:1px solid var(--bd);border-radius:6px;padding:8px 11px;color:var(--tp);font-family:var(--fb);font-size:12px;outline:none;transition:border-color .2s;}
+.aqin:focus{border-color:var(--bg3);}
+.aqin::placeholder{color:var(--tm);font-size:11px;}
+.aqsnd{width:34px;height:34px;border-radius:6px;background:rgba(0,255,136,.14);border:1px solid rgba(0,255,136,.3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;color:var(--ng);}
+.aqsnd:hover{background:rgba(0,255,136,.24);}
+.aqsnd svg{width:14px;height:14px;}
+/* AI Right sidebar */
+.aqsd{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;}
+.aqsd::-webkit-scrollbar{width:3px;}
+.aqsd::-webkit-scrollbar-thumb{background:var(--bd);}
+.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.stbox{background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:7px;padding:10px;text-align:center;}
+.stvl{font-family:var(--fd);font-size:18px;font-weight:900;line-height:1;margin-bottom:3px;}
+.stlbl{font-family:var(--fm);font-size:8px;color:var(--tm);letter-spacing:1px;}
+.stbox.g .stvl{color:var(--ng);text-shadow:0 0 12px rgba(0,255,136,.4);}
+.stbox.a .stvl{color:var(--na);text-shadow:0 0 12px rgba(255,170,0,.4);}
+.stbox.r .stvl{color:var(--nr);text-shadow:0 0 12px rgba(255,51,102,.4);}
+.stbox.b .stvl{color:var(--nb);text-shadow:0 0 12px rgba(0,212,255,.4);}
+.qhist{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto;}
+.qhist::-webkit-scrollbar{width:3px;}
+.qhist::-webkit-scrollbar-thumb{background:var(--bd);}
+.qhi{padding:7px 10px;background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:6px;cursor:pointer;transition:all .15s;}
+.qhi:hover{background:rgba(0,255,136,.05);border-color:rgba(0,255,136,.2);}
+.qhq{font-family:var(--fb);font-size:11px;color:var(--tp);}
+.qht{font-family:var(--fm);font-size:8px;color:var(--tm);margin-top:2px;}
+/* TAGS */
+.tok{padding:2px 7px;border-radius:3px;font-family:var(--fm);font-size:8px;background:rgba(0,255,136,.12);color:var(--ng);border:1px solid rgba(0,255,136,.25);}
+.twn{padding:2px 7px;border-radius:3px;font-family:var(--fm);font-size:8px;background:rgba(255,170,0,.12);color:var(--na);border:1px solid rgba(255,170,0,.25);}
+.tcr{padding:2px 7px;border-radius:3px;font-family:var(--fm);font-size:8px;background:rgba(255,51,102,.12);color:var(--nr);border:1px solid rgba(255,51,102,.25);}
+.tif{padding:2px 7px;border-radius:3px;font-family:var(--fm);font-size:8px;background:rgba(0,212,255,.1);color:var(--nb);border:1px solid rgba(0,212,255,.2);}
+/* SENS TABLE */
+.stl{width:100%;border-collapse:collapse;}
+.stl th{font-family:var(--fm);font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--tm);padding:6px 10px;text-align:left;border-bottom:1px solid var(--bd);}
+.stl td{padding:8px 10px;border-bottom:1px solid rgba(0,255,136,.04);font-family:var(--fb);font-size:12px;color:var(--tp);}
+.stl tr:hover td{background:rgba(0,255,136,.03);}
+/* RISK BARS */
+.rkbr{display:flex;align-items:center;gap:10px;}
+.rkv{font-family:var(--fd);font-size:15px;font-weight:900;width:42px;text-align:right;}
+.rkfw{flex:1;height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;}
+.rkff{height:100%;border-radius:3px;}
+/* FLOAT CHAT */
+#cfl{position:fixed;bottom:16px;right:16px;z-index:100;}
+.cfab{width:48px;height:48px;border-radius:50%;background:var(--ng);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(0,255,136,.5);transition:all .2s;}
+.cfab:hover{transform:scale(1.08);box-shadow:0 0 32px rgba(0,255,136,.7);}
+.cfab svg{width:22px;height:22px;color:#000;}
+.cwn{background:rgba(2,8,18,.97);border:1px solid var(--bg3);border-radius:12px;overflow:hidden;box-shadow:0 0 40px rgba(0,255,136,.15),0 20px 60px rgba(0,0,0,.5);display:none;flex-direction:column;height:420px;width:320px;margin-bottom:10px;backdrop-filter:blur(20px);}
+.cwn.open{display:flex;animation:sUp .3s cubic-bezier(.4,0,.2,1);}
+@keyframes sUp{from{opacity:0;transform:translateY(18px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+.cwh{padding:11px 14px;background:rgba(0,255,136,.06);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;}
+.cwav{width:30px;height:30px;border-radius:7px;background:rgba(0,255,136,.14);border:1px solid rgba(0,255,136,.3);display:flex;align-items:center;justify-content:center;}
+.cwav svg{width:16px;height:16px;color:var(--ng);}
+.cwtl{font-family:var(--fd);font-size:9px;font-weight:700;letter-spacing:2px;color:var(--ng);}
+.cwsl{font-family:var(--fm);font-size:8px;color:var(--tm);}
+.cwcl{width:22px;height:22px;border:none;background:none;cursor:pointer;color:var(--tm);display:flex;align-items:center;justify-content:center;border-radius:4px;transition:all .15s;}
+.cwcl:hover{background:rgba(255,255,255,.08);color:var(--tp);}
+.cwms{flex:1;overflow-y:auto;padding:11px;display:flex;flex-direction:column;gap:9px;}
+.cwms::-webkit-scrollbar{width:3px;}
+.cwms::-webkit-scrollbar-thumb{background:var(--bd);}
+.cwsgs{display:flex;flex-wrap:wrap;gap:4px;padding:5px 11px 7px;}
+.cwir{display:flex;gap:7px;padding:8px 10px;border-top:1px solid var(--bd);background:rgba(0,0,0,.3);}
+.cwin{flex:1;background:rgba(0,0,0,.5);border:1px solid var(--bd);border-radius:6px;padding:7px 10px;color:var(--tp);font-family:var(--fb);font-size:12px;outline:none;transition:border-color .2s;}
+.cwin:focus{border-color:var(--bg3);}
+.cwin::placeholder{color:var(--tm);font-size:10px;}
+.cwsd{width:30px;height:30px;border-radius:6px;background:rgba(0,255,136,.14);border:1px solid rgba(0,255,136,.3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;color:var(--ng);}
+.cwsd:hover{background:rgba(0,255,136,.25);}
+.cwsd svg{width:13px;height:13px;}
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="logo-tcs">TCS</div>
+    <div class="logo-badge">NEXUS-PM PLATFORM</div>
+  </div>
+  <div class="hdr-title">
+    <h1>NEXUS–PM</h1>
+    <span>PREDICTIVE MAINTENANCE AI AGENT v4.2.0 · PUNE PLANT 1</span>
+  </div>
+  <div class="hdr-right">
+    <div class="spill"><div class="pdot"></div>AGENT ONLINE</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="app-body">
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="ni active" onclick="sw('dashboard',this)" title="Dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span class="nlbl">DASH</span>
+  </div>
+  <div class="ni" onclick="sw('logs',this)" title="Log Analysis">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6M9 8h6M9 16h4M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>
+    <span class="nlbl">LOGS</span>
+  </div>
+  <div class="ni" onclick="sw('schedule',this)" title="Schedule">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span class="nlbl">SCHED</span>
+  </div>
+  <div class="sdiv"></div>
+  <div class="ni" onclick="sw('aiquery',this)" title="AI Query">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <span class="nlbl">AI Q</span>
+  </div>
+  <div class="ni" onclick="sw('heatmap',this)" title="Risk Heatmap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="3" height="9"/><rect x="14" y="7" width="3" height="5"/></svg>
+    <span class="nlbl">RISK</span>
+  </div>
+</nav>
+
+<div class="mc">
+
+<!-- ═══════════ PANEL: DASHBOARD ═══════════ -->
+<div id="dashboard" class="panel active">
+  <div class="krow" id="kpiRow"></div>
+  <div class="g3">
+    <div class="card"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>EQUIPMENT STATUS</div><div class="eql" id="eqList"></div></div>
+    <div class="card"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>LIVE ACTIVITY</div><div class="af" id="actFeed"></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/></svg>PLANT FLOOR OVERVIEW</div><div class="fr" id="floorRow"></div></div>
+    <div class="card">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>HEALTH TREND (7-DAY)</div>
+      <div class="tw"><canvas id="trendChart" class="tc"></canvas></div>
+      <div style="margin-top:10px;"><div class="ct" style="margin-bottom:8px;font-size:9px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>LIVE SENSOR READINGS</div><table class="stl" id="sensTable"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PANEL: LOG ANALYSIS ═══════════ -->
+<div id="logs" class="panel">
+  <div class="g2">
+    <div class="card" style="position:relative;">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>UPLOAD / PASTE MAINTENANCE LOGS</div>
+      <textarea class="la" id="logInput" placeholder="[2026-03-16 06:42:11] WARN  HP-07 oil_pressure=180PSI threshold=200PSI&#10;[2026-03-16 06:44:33] ERROR HP-07 vibration=12.4mm/s baseline=3.5mm/s&#10;[2026-03-16 07:01:07] INFO  Pump P-3 lubrication_cycle=COMPLETE&#10;[2026-03-16 07:18:22] CRIT  HP-07 oil_pressure=174PSI DROPPING&#10;[2026-03-16 08:05:44] WARN  Motor-B4 bearing_temp=79.4C threshold=85C&#10;&#10;Paste your maintenance logs here..."></textarea>
+      <div style="display:flex;gap:10px;margin-top:10px;align-items:center;">
+        <button class="sb" onclick="startScan()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>ANALYZE WITH AI</button>
+        <span style="font-family:var(--fm);font-size:9px;color:var(--tm);">Supports .log · .txt · paste</span>
+      </div>
+      <div class="sov" id="scanOv">
+        <div style="font-family:var(--fd);font-size:11px;letter-spacing:3px;color:var(--ng);">NEXUS-PM AI ENGINE</div>
+        <div class="sbeam"></div>
+        <div class="ss" id="scanSt">INITIALIZING...</div>
+        <div class="sp"><div class="spf" id="scanFill"></div></div>
+        <div style="font-family:var(--fm);font-size:9px;color:var(--tm);" id="scanCt">0 / 0 entries</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>AI FINDINGS</div>
+      <div id="fph" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:190px;gap:10px;">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="rgba(0,255,136,.18)" stroke-width="1"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <div style="font-family:var(--fm);font-size:10px;color:var(--tm);text-align:center;letter-spacing:1px;">Paste logs &amp; click ANALYZE<br>to surface AI findings</div>
+      </div>
+      <div class="fds" id="findRes"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>LOG HISTORY · LAST 30 DAYS</div>
+    <table class="stbl"><thead><tr><th>TIMESTAMP</th><th>ASSET</th><th>EVENT</th><th>SEVERITY</th><th>TECHNICIAN</th><th>RESOLUTION</th></tr></thead><tbody id="logHistBody"></tbody></table>
+  </div>
+</div>
+
+<!-- ═══════════ PANEL: SCHEDULE ═══════════ -->
+<div id="schedule" class="panel">
+  <div class="card">
+    <div class="ctr"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>GANTT CHART · MAR 17–23, 2026</div><button class="bsm" onclick="exportCSV()">EXPORT CSV</button></div>
+    <div class="gw"><div class="gant" id="ganttChart"></div></div>
+  </div>
+  <div class="card">
+    <div class="ctr">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>PRIORITIZED TASK LIST</div>
+      <div class="fbr">
+        <button class="fb active" onclick="filterP('all',this)">ALL</button>
+        <button class="fb" onclick="filterP('p1',this)">P1</button>
+        <button class="fb" onclick="filterP('p2',this)">P2</button>
+        <button class="fb" onclick="filterP('p3',this)">P3</button>
+        <button class="fb" onclick="filterP('p4',this)">P4</button>
+      </div>
+    </div>
+    <table class="stbl"><thead><tr><th>#</th><th>EQUIPMENT</th><th>TASK</th><th>DUE DATE</th><th>PRIORITY</th><th>EST TIME</th><th>STATUS</th><th>AI REASONING</th></tr></thead><tbody id="schedBody"></tbody></table>
+  </div>
+  <div class="card">
+    <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20 6 9 17 4 12"/></svg>RECENTLY COMPLETED TASKS</div>
+    <table class="stbl"><thead><tr><th>#</th><th>EQUIPMENT</th><th>TASK</th><th>COMPLETED</th><th>TECHNICIAN</th><th>OUTCOME</th></tr></thead><tbody id="completedBody"></tbody></table>
+  </div>
+</div>
+
+<!-- ═══════════ PANEL: AI QUERY ═══════════ -->
+<div id="aiquery" class="panel" style="flex:1;min-height:0;">
+  <div class="aql" style="height:calc(100vh - 108px);">
+    <div class="aqc">
+      <div class="aqhdr">
+        <div class="aqav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+        <div><div class="aqt">NEXUS-PM AI CONCIERGE</div><div class="aqs">FULL MAINTENANCE INTELLIGENCE · 24 ASSETS · PUNE PLANT 1</div></div>
+        <div style="margin-left:auto;"><div class="spill" style="font-size:9px;"><div class="pdot"></div>GPT-CONNECTED</div></div>
+      </div>
+      <div class="aqms" id="aiqMsgs">
+        <div class="msg ai">
+          <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg></div>
+          <div class="mbub">Hello! I'm your <strong>NEXUS-PM AI Concierge</strong>. I have full access to maintenance histories, sensor telemetry, failure pattern databases, and work orders for all 24 assets at Pune Plant 1.<br><br>Ask me anything — service history, failure predictions, cost analysis, or scheduling recommendations. 🔧</div>
+        </div>
+      </div>
+      <div class="aqsugg">
+        <div class="sugg" onclick="aiqSugg(this)">When was HP-07 last serviced?</div>
+        <div class="sugg" onclick="aiqSugg(this)">Top 3 failure risks today</div>
+        <div class="sugg" onclick="aiqSugg(this)">Cost savings this quarter</div>
+        <div class="sugg" onclick="aiqSugg(this)">Conveyor B4 full history</div>
+        <div class="sugg" onclick="aiqSugg(this)">Generate maintenance report</div>
+        <div class="sugg" onclick="aiqSugg(this)">MTBF all assets</div>
+        <div class="sugg" onclick="aiqSugg(this)">Overdue tasks</div>
+      </div>
+      <div class="aqir">
+        <input class="aqin" id="aiqInput" placeholder="Ask about maintenance history, failure predictions, costs, schedules..." onkeydown="if(event.key==='Enter')aiqSend()">
+        <button class="aqsnd" onclick="aiqSend()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+    </div>
+    <div class="aqsd">
+      <div class="card" style="flex-shrink:0;">
+        <div class="ct" style="margin-bottom:10px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>SYSTEM METRICS</div>
+        <div class="stgrid" id="aiqStats"></div>
+      </div>
+      <div class="card" style="flex-shrink:0;">
+        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>QUERY HISTORY</div>
+        <div class="qhist" id="queryHist"><div style="font-family:var(--fm);font-size:9px;color:var(--tm);text-align:center;padding:20px 0;">No queries yet</div></div>
+      </div>
+      <div class="card">
+        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>ACTIVE ALERTS</div>
+        <div id="aiqAlerts"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PANEL: RISK HEATMAP ═══════════ -->
+<div id="heatmap" class="panel">
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="3" height="9"/><rect x="14" y="7" width="3" height="5"/></svg>FAILURE RISK HEATMAP · ALL 30 ASSETS</div>
+      <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;">
+        <span style="font-family:var(--fm);font-size:9px;color:var(--tm);letter-spacing:1px;">RISK SCALE:</span>
+        <span style="display:flex;align-items:center;gap:4px;font-family:var(--fm);font-size:8px;color:var(--tm);"><span style="width:10px;height:10px;border-radius:2px;display:inline-block;background:rgba(0,255,136,.7);"></span>LOW</span>
+        <span style="display:flex;align-items:center;gap:4px;font-family:var(--fm);font-size:8px;color:var(--tm);"><span style="width:10px;height:10px;border-radius:2px;display:inline-block;background:rgba(255,170,0,.7);"></span>MEDIUM</span>
+        <span style="display:flex;align-items:center;gap:4px;font-family:var(--fm);font-size:8px;color:var(--tm);"><span style="width:10px;height:10px;border-radius:2px;display:inline-block;background:rgba(255,51,102,.7);"></span>HIGH</span>
+      </div>
+      <div class="hmg" id="hmGrid"></div>
+      <div style="margin-top:10px;font-family:var(--fm);font-size:9px;color:var(--tm);letter-spacing:1px;">HOVER CELLS FOR ASSET DETAILS · AI-UPDATED EVERY 60s</div>
+    </div>
+    <div class="card">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>TOP RISK RANKING</div>
+      <div id="riskRank" style="display:flex;flex-direction:column;gap:9px;"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>RISK FACTOR BREAKDOWN · AI ANALYSIS</div>
+    <table class="stl"><thead><tr><th>ASSET</th><th>SCORE</th><th>PRIMARY FACTOR</th><th>SECONDARY FACTOR</th><th>AI PREDICTION</th><th>NEXT ACTION</th></tr></thead><tbody id="riskDetailBody"></tbody></table>
+  </div>
+</div>
+
+</div><!-- /mc -->
+</div><!-- /app-body -->
+
+<!-- FLOATING CHAT -->
+<div id="cfl">
+  <div class="cwn" id="cwWin">
+    <div class="cwh">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="cwav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+        <div><div class="cwtl">AI CONCIERGE</div><div class="cwsl">NEXUS-PM · PUNE PLANT 1</div></div>
+      </div>
+      <button class="cwcl" onclick="toggleCW()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="cwms" id="cwMsgs">
+      <div class="msg ai">
+        <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4"/></svg></div>
+        <div class="mbub" style="font-size:12px;">Hi! Quick-access AI. Ask me about any asset or maintenance task. 🔧</div>
+      </div>
+    </div>
+    <div class="cwsgs">
+      <div class="sugg" onclick="cwSugg(this)" style="font-size:8px;">HP-07 status</div>
+      <div class="sugg" onclick="cwSugg(this)" style="font-size:8px;">Conveyor B4</div>
+      <div class="sugg" onclick="cwSugg(this)" style="font-size:8px;">Today's risks</div>
+      <div class="sugg" onclick="cwSugg(this)" style="font-size:8px;">Cost savings</div>
+    </div>
+    <div class="cwir">
+      <input class="cwin" id="cwInput" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')cwSend()">
+      <button class="cwsd" onclick="cwSend()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+    </div>
+  </div>
+  <button class="cfab" onclick="toggleCW()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//   BACKEND DATA LAYER
+// ══════════════════════════════════════════════════
+const DB = {
+  kpis:[
+    {label:'System Health',val:'94%',sub:'↑2.1% vs last week',cls:'g'},
+    {label:'Active Alerts',val:'7',sub:'3 critical · 4 warning',cls:'a'},
+    {label:'Failure Risk',val:'18%',sub:'↑4.5% · HP-07 critical',cls:'r'},
+    {label:'Uptime (30d)',val:'99.1',sub:'2.1 hr downtime logged',cls:'b'},
+    {label:'Pending Tasks',val:'23',sub:'8 due this week',cls:'g'},
+  ],
+  equipment:[
+    {id:'HP-07',name:'Hydraulic Press HP-07',sub:'HYDRAULIC · Asset #HP-0007 · Press Zone',load:95,color:'r',risk:'high',
+     svg:'<rect x="10" y="5" width="40" height="10" rx="2" fill="rgba(255,51,102,0.2)" stroke="rgba(255,51,102,0.5)" stroke-width="1.5"/><rect x="22" y="15" width="16" height="22" rx="1" fill="rgba(255,51,102,0.15)" stroke="rgba(255,51,102,0.4)" stroke-width="1.5"/><rect x="8" y="37" width="44" height="10" rx="2" fill="rgba(255,51,102,0.2)" stroke="rgba(255,51,102,0.5)" stroke-width="1.5"/><rect x="25" y="20" width="10" height="12" rx="1" fill="rgba(255,51,102,0.3)"/>',
+     lbl:'HYDRO PRESS',lsub:'HIGH RISK',lc:'var(--nr)',ls:'rgba(255,51,102,0.5)'},
+    {id:'MC-B4',name:'Conveyor Motor B4',sub:'MOTOR-GEN · Asset #MC-0042 · Bay 4',load:78,color:'a',risk:'medium',
+     svg:'<circle cx="30" cy="30" r="18" fill="rgba(255,170,0,0.08)" stroke="rgba(255,170,0,0.4)" stroke-width="1.5"/><circle cx="30" cy="30" r="7" fill="none" stroke="rgba(255,170,0,0.6)" stroke-width="2"/><circle cx="30" cy="30" r="3" fill="rgba(255,170,0,0.7)"/><line x1="30" y1="12" x2="30" y2="20" stroke="rgba(255,170,0,0.5)" stroke-width="2"/><line x1="30" y1="40" x2="30" y2="48" stroke="rgba(255,170,0,0.5)" stroke-width="2"/>',
+     lbl:'CONVEYOR B4',lsub:'MEDIUM RISK',lc:'var(--na)',ls:'rgba(255,170,0,0.5)'},
+    {id:'GEN-A',name:'Generator Set GEN-A',sub:'POWER · Asset #GN-0001 · Sub-Station',load:55,color:'a',risk:'medium',
+     svg:'<rect x="8" y="18" width="44" height="28" rx="4" fill="rgba(255,170,0,0.06)" stroke="rgba(255,170,0,0.3)" stroke-width="1.5"/><polygon points="30,22 22,38 28,38 26,46 38,30 32,30" fill="rgba(255,170,0,0.5)" stroke="rgba(255,170,0,0.8)" stroke-width="1"/>',
+     lbl:'GEN SET A',lsub:'MEDIUM RISK',lc:'var(--na)',ls:'rgba(255,170,0,0.5)'},
+    {id:'CT-1',name:'Cooling Tower CT-1',sub:'COOLING · Asset #CT-0001 · Yard',load:61,color:'b',risk:'low',
+     svg:'<path d="M10 50 L20 10 L40 10 L50 50 Z" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.3)" stroke-width="1.5"/><ellipse cx="30" cy="10" rx="10" ry="4" fill="rgba(0,212,255,0.1)" stroke="rgba(0,212,255,0.4)" stroke-width="1.5"/><path d="M22 50 Q30 40 38 50" fill="none" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>',
+     lbl:'COOL TOWER',lsub:'LOW RISK',lc:'var(--nb)',ls:'rgba(0,212,255,0.5)'},
+    {id:'HV-C2',name:'HVAC Unit C-2 North',sub:'CLIMATE · Asset #HV-0021 · Roof Level',load:42,color:'g',risk:'low',
+     svg:'<rect x="5" y="15" width="50" height="30" rx="4" fill="rgba(0,255,136,0.06)" stroke="rgba(0,255,136,0.3)" stroke-width="1.5"/><circle cx="20" cy="30" r="8" fill="none" stroke="rgba(0,255,136,0.4)" stroke-width="1.5"/><circle cx="20" cy="30" r="3" fill="rgba(0,255,136,0.4)"/><rect x="32" y="22" width="18" height="16" rx="2" fill="rgba(0,255,136,0.08)" stroke="rgba(0,255,136,0.2)" stroke-width="1"/>',
+     lbl:'HVAC C-2',lsub:'LOW RISK',lc:'var(--ng)',ls:'rgba(0,255,136,0.5)'},
+    {id:'PP-3',name:'Pump Assembly P-3',sub:'PUMP · Asset #PP-0003 · Bay 2',load:30,color:'g',risk:'low',
+     svg:'<circle cx="30" cy="30" r="18" fill="rgba(0,255,136,0.05)" stroke="rgba(0,255,136,0.25)" stroke-width="1.5"/><path d="M30 12 A18 18 0 0 1 48 30" fill="none" stroke="rgba(0,255,136,0.5)" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="30" r="6" fill="rgba(0,255,136,0.15)" stroke="rgba(0,255,136,0.4)" stroke-width="1.5"/><line x1="2" y1="30" x2="12" y2="30" stroke="rgba(0,255,136,0.3)" stroke-width="2"/><line x1="48" y1="30" x2="58" y2="30" stroke="rgba(0,255,136,0.3)" stroke-width="2"/>',
+     lbl:'PUMP P-3',lsub:'SERVICED',lc:'var(--ng)',ls:'rgba(0,255,136,0.5)'},
+  ],
+  activity:[
+    {c:'r',t:'HP-07 vibration anomaly — threshold exceeded by 340%',m:'00:02 AGO · AI ALERT'},
+    {c:'a',t:'Motor B4 bearing temp rising — 79.4°C (limit: 85°C)',m:'00:08 AGO · SENSOR'},
+    {c:'b',t:'Task #T-0318 completed — Pump P-3 seal replacement',m:'00:34 AGO · TECH OPS'},
+    {c:'g',t:'HVAC C-2 passed automated diagnostic — all nominal',m:'01:12 AGO · AUTO-CHECK'},
+    {c:'a',t:'Log batch ingested — 1,204 entries, 7 anomalies flagged',m:'02:07 AGO · AI ENGINE'},
+    {c:'g',t:'CT-1 lubricant levels checked — within spec',m:'03:45 AGO · TECH OPS'},
+  ],
+  sensorReadings:[
+    {asset:'HP-07',sensor:'Oil Pressure',val:'180 PSI',normal:'≥200 PSI',st:'crit'},
+    {asset:'HP-07',sensor:'Vibration',val:'12.4 mm/s',normal:'<3.5 mm/s',st:'crit'},
+    {asset:'MC-B4',sensor:'Bearing Temp',val:'79.4 °C',normal:'<85 °C',st:'warn'},
+    {asset:'GEN-A',sensor:'Runtime Hours',val:'487 hr',normal:'Filter@500hr',st:'warn'},
+    {asset:'CT-1',sensor:'Lube Interval',val:'47 days',normal:'≤30 days',st:'warn'},
+    {asset:'HV-C2',sensor:'Coolant Temp',val:'22.1 °C',normal:'18–26 °C',st:'ok'},
+    {asset:'PP-3',sensor:'Flow Rate',val:'142 L/min',normal:'120–160 L/min',st:'ok'},
+  ],
+  trendData:[86,88,90,87,91,93,94],
+  ganttTasks:[
+    {label:'HP-07 Overhaul',start:0,len:30,cls:'br',txt:'Emergency Overhaul'},
+    {label:'Motor B4 Bearing',start:14,len:14,cls:'ba',txt:'Bearing Replace'},
+    {label:'CT-1 Lubrication',start:28,len:14,cls:'bb',txt:'Lube Cycle'},
+    {label:'GEN-A Filter',start:57,len:14,cls:'bg',txt:'Filter Swap'},
+    {label:'HVAC C-2 Check',start:71,len:14,cls:'bg',txt:'Seasonal Check'},
+  ],
+  tasks:[
+    {no:'001',asset:'Hydraulic Press HP-07',aid:'#HP-0007',task:'Full Hydraulic System Overhaul',due:'MAR 17 — TODAY',dc:'var(--nr)',prio:'p1',pl:'P1 CRITICAL',est:'6–8 hrs',st:'IN PROGRESS',stc:'twn',
+     reason:'Log analysis found compound failure: oil pressure 180 PSI (floor: 200 PSI) + vibration 12.4 mm/s (354% above 3.5 mm/s baseline). Exact pattern preceded HP-05 failure on 2023-11-12 (18hr downtime, ₹4.2L). Failure probability <strong>94.2% in 72hrs</strong>. Immediate action prevents 20–30hr unplanned shutdown.'},
+    {no:'002',asset:'Conveyor Motor B4',aid:'#MC-0042',task:'Bearing Replacement + Shaft Alignment',due:'MAR 18',dc:'var(--na)',prio:'p2',pl:'P2 HIGH',est:'3–4 hrs',st:'SCHEDULED',stc:'tif',
+     reason:'Thermal creep: +2.3°C/day over 14 days. Current 79.4°C → will breach 85°C in 5–7 days. Motor B4 is single point of failure for Assembly Line 3 (3 downstream workstations). Proactive replacement prevents projected <strong>₹1.8L production loss</strong>.'},
+    {no:'003',asset:'Cooling Tower CT-1',aid:'#CT-0001',task:'Lubrication + Drift Eliminator Check',due:'MAR 19',dc:'var(--nb)',prio:'p3',pl:'P3 MEDIUM',est:'2 hrs',st:'SCHEDULED',stc:'tif',
+     reason:'Lubrication overdue by 17 days (47d vs 30d interval). Historical data: 73% wear rate increase beyond 45-day intervals. Summer load forecast +35%. Performing now reduces seasonal failure risk from <strong>23% → 6%</strong>.'},
+    {no:'004',asset:'Generator Set GEN-A',aid:'#GN-0001',task:'Air Filter Replacement + Oil Analysis',due:'MAR 21',dc:'var(--ng)',prio:'p4',pl:'P4 LOW',est:'1.5 hrs',st:'PENDING',stc:'tok',
+     reason:'OEM schedule: filter at 500hr (currently 487hr). Oil TAN 1.8 mg KOH/g (limit: 2.0). Deferring beyond 510hr risks fuel efficiency degradation and warranty non-compliance. Scheduled for <strong>weekend low-utilization window</strong>.'},
+    {no:'005',asset:'HVAC Unit C-2 North',aid:'#HV-0021',task:'Coil Cleaning + Refrigerant Check',due:'MAR 22',dc:'var(--ng)',prio:'p4',pl:'P4 LOW',est:'3 hrs',st:'PENDING',stc:'tok',
+     reason:'Seasonal pre-summer inspection. Last coil cleaning 5 months ago. No anomaly signatures present. Pre-emptive check before peak summer cooling demand ensures efficiency stays above <strong>85% rated capacity</strong>.'},
+  ],
+  completed:[
+    {no:'C01',asset:'Pump Assembly P-3',task:'Full Seal Replacement',date:'MAR 14, 2026',tech:'R. Sharma',out:'✅ Nominal'},
+    {no:'C02',asset:'Drive Unit DU-2',task:'Belt Tension Adjustment',date:'MAR 12, 2026',tech:'P. Kulkarni',out:'✅ Nominal'},
+    {no:'C03',asset:'Compressor Comp-A',task:'Filter + Coolant Flush',date:'MAR 09, 2026',tech:'A. Joshi',out:'✅ Nominal'},
+    {no:'C04',asset:'HVAC C-2 North',task:'Thermostat Calibration',date:'MAR 05, 2026',tech:'S. Nair',out:'✅ Nominal'},
+    {no:'C05',asset:'CT-1 Cooling Tower',task:'Water Treatment Check',date:'MAR 01, 2026',tech:'V. Menon',out:'✅ Nominal'},
+  ],
+  logHistory:[
+    {ts:'2026-03-16 06:42',asset:'HP-07',event:'Oil pressure below threshold (180 PSI)',sev:'crit',tech:'Auto-Sensor',res:'P1 task generated · Alert dispatched'},
+    {ts:'2026-03-15 14:10',asset:'MC-B4',event:'Bearing temp trending up (+2.3°C/day)',sev:'warn',tech:'Auto-Sensor',res:'Monitoring · P2 task scheduled MAR 18'},
+    {ts:'2026-03-14 09:30',asset:'PP-3',event:'Seal replacement completed successfully',sev:'ok',tech:'R. Sharma',res:'WO #T-0318 closed · All metrics nominal'},
+    {ts:'2026-03-12 11:00',asset:'DU-2',event:'Belt tension adjusted to spec',sev:'ok',tech:'P. Kulkarni',res:'WO #T-0311 closed'},
+    {ts:'2026-03-09 08:00',asset:'Comp-A',event:'Scheduled filter + coolant service',sev:'ok',tech:'A. Joshi',res:'WO #T-0298 closed'},
+    {ts:'2026-03-05 13:15',asset:'HV-C2',event:'Thermostat calibration — seasonal',sev:'ok',tech:'S. Nair',res:'WO #T-0285 closed'},
+    {ts:'2026-02-28 10:00',asset:'MC-B4',event:'Lubrication cycle + bearing inspection',sev:'ok',tech:'R. Sharma',res:'WO #WO-2402 closed · Bearing nominal'},
+    {ts:'2026-02-14 07:45',asset:'GEN-A',event:'Scheduled 400hr service',sev:'info',tech:'V. Menon',res:'WO #T-0244 closed · Oil TAN 1.6'},
+  ],
+  heatmapData:[
+    {name:'HP-07 Hydraulics',risk:.94},{name:'HP-07 Seal',risk:.88},{name:'HP-07 Pump',risk:.82},
+    {name:'B4 Bearing',risk:.72},{name:'B4 Motor',risk:.65},{name:'B4 Belt',risk:.45},
+    {name:'GEN-A Oil',risk:.52},{name:'GEN-A Filter',risk:.48},{name:'GEN-A Alt',risk:.38},
+    {name:'CT-1 Fan',risk:.34},{name:'CT-1 Pump',risk:.29},{name:'CT-1 Sump',risk:.22},
+    {name:'HV-C2 Fan',risk:.18},{name:'HV-C2 Coil',risk:.15},{name:'HV-C2 Filter',risk:.12},
+    {name:'PP-3 Seal',risk:.09},{name:'PP-3 Motor',risk:.11},{name:'PP-3 Valve',risk:.08},
+    {name:'CNC-1',risk:.41},{name:'CNC-2',risk:.36},
+    {name:'Comp-A',risk:.58},{name:'Comp-B',risk:.31},{name:'Comp-C',risk:.26},
+    {name:'Pump-B1',risk:.19},{name:'Pump-B2',risk:.23},{name:'Pump-B3',risk:.17},
+    {name:'Drive-1',risk:.44},{name:'Drive-2',risk:.39},{name:'Drive-3',risk:.27},
+    {name:'Fan-A',risk:.14},
+  ],
+  riskRanking:[
+    {name:'Hydraulic Press HP-07',risk:94,cls:'r'},
+    {name:'Conveyor Motor B4',risk:72,cls:'a'},
+    {name:'Compressor Comp-A',risk:58,cls:'a'},
+    {name:'Generator Set GEN-A',risk:48,cls:'a'},
+    {name:'Cooling Tower CT-1',risk:34,cls:'b'},
+    {name:'HVAC Unit C-2',risk:12,cls:'g'},
+  ],
+  riskDetail:[
+    {asset:'HP-07',score:94,pf:'Oil pressure -10%',sf:'Vibration 354% baseline',pred:'Failure in 48–72hr',action:'P1 · Immediate Overhaul'},
+    {asset:'MC-B4',score:72,pf:'Thermal creep +2.3°C/d',sf:'Runtime stress 78%',pred:'Threshold breach 5–7d',action:'P2 · Bearing Replace'},
+    {asset:'Comp-A',score:58,pf:'Filter pressure drop',sf:'Coolant temp +3°C',pred:'Performance decline 14d',action:'P3 · Schedule Service'},
+    {asset:'GEN-A',score:48,pf:'487hr / 500hr schedule',sf:'Oil TAN trending up',pred:'Service window now',action:'P4 · Schedule Filter'},
+    {asset:'CT-1',score:34,pf:'Lube overdue 47d',sf:'Seasonal load forecast',pred:'Risk rises in summer',action:'P3 · Lubrication'},
+    {asset:'HV-C2',score:12,pf:'Coil dust accumulation',sf:'5mo since service',pred:'Nominal 30d horizon',action:'P4 · Pre-summer check'},
+  ],
+  aiResponses:{
+    'hp-07':'⚠️ <strong>CRITICAL — HP-07 Hydraulic Press</strong><br><br>Current Status:<br>• Oil pressure: <strong>180 PSI</strong> (minimum: 200 PSI) — 10% below threshold<br>• Vibration: <strong>12.4 mm/s</strong> (354% above 3.5 mm/s baseline)<br>• Last service: <strong>Nov 08, 2025</strong> (WO #WO-2289, tech A. Joshi)<br>• Failure probability: <strong>94.2% within 72 hours</strong><br><br>Matches pre-failure signature of HP-05 (Nov 12, 2023 — 18hr downtime, ₹4.2L). <strong>P1 task assigned today. Tech dispatched.</strong>',
+    'conveyor':'📊 <strong>Conveyor Motor B4 — Full History</strong><br><br>Recent services:<br>• <strong>Feb 28, 2026</strong> — Lubrication + bearing inspection (R. Sharma, WO #WO-2402) — nominal at service<br>• <strong>Nov 15, 2025</strong> — Belt replacement (P. Kulkarni)<br>• <strong>Aug 02, 2025</strong> — Full motor overhaul (R. Sharma)<br><br>Current concern: bearing temp trending +2.3°C/day since Mar 2. Will breach 85°C in 5–7 days. <strong>P2 task scheduled Mar 18.</strong>',
+    'cost':'💰 <strong>Cost Savings Report — Q1 2026</strong><br><br>• Failures prevented: <strong>3</strong> (HP-05 analog, Pump P-2, Drive-2)<br>• Downtime prevented: <strong>62 hours</strong><br>• Estimated savings: <strong>₹18.4 Lakhs</strong><br>• Maintenance cost reduction: <strong>34%</strong> vs reactive model<br>• MTBF improvement: <strong>+23%</strong> vs Q1 2025<br><br>ROI on NEXUS-PM deployment: <strong>847% annualized</strong>',
+    'risk':'🔴 <strong>Top 3 Failure Risks — Mar 16, 2026</strong><br><br>1. <strong>HP-07 Hydraulic Press</strong> — 94% risk<br>Compound failure: pressure drop + vibration spike. Emergency overhaul today.<br><br>2. <strong>Conveyor Motor B4</strong> — 72% risk<br>Bearing thermal creep. Replace Mar 18.<br><br>3. <strong>Compressor Comp-A</strong> — 58% risk<br>Filter pressure drop + coolant temp rise. Schedule within 14 days.',
+    'report':'📄 <strong>Maintenance Report — Mar 16, 2026</strong><br><br>Site: Pune Plant 1 | Assets: 24 | Health: 94%<br>Active Alerts: 7 (3 critical, 4 warning)<br>Tasks this week: 5 (1 emergency, 2 scheduled, 2 pending)<br><br><strong>Priority Actions:</strong><br>• HP-07: Emergency overhaul TODAY (94% failure risk)<br>• Motor B4: Bearing replacement Mar 18<br>• CT-1: Lubrication overdue — Mar 19<br><br>Export PDF available from Schedule panel.',
+    'mtbf':'📈 <strong>MTBF Analysis — All Assets</strong><br><br>HP-07: 1,240 hr ↓ Declining<br>MC-B4: 2,180 hr → Stable<br>GEN-A: 3,600 hr → Stable<br>CT-1: 4,200 hr ↑ Improving<br>HV-C2: 5,100 hr ↑ Improving<br>PP-3: 6,300 hr ↑ Post-service<br><br>Site average MTBF: <strong>3,770 hr</strong> (+23% vs Q1 2025)',
+    'overdue':'⚠️ <strong>Overdue Maintenance Tasks</strong><br><br>1. <strong>CT-1 Cooling Tower</strong> — Lubrication<br>Overdue 17 days (47d vs 30d interval). Risk: 34%. Recommended: Mar 19.<br><br>2. <strong>CNC-1 Machine Center</strong> — Spindle lubrication<br>Overdue 5 days. Risk: 41%. Recommended: This week.<br><br>All other assets are within scheduled windows.',
+  },
+  aiqStats:[
+    {label:'Assets Online',val:'24',cls:'g'},
+    {label:'Alerts Today',val:'7',cls:'a'},
+    {label:'Tasks Due',val:'8',cls:'r'},
+    {label:'AI Queries',val:'0',cls:'b',id:'qCount'},
+  ],
+  liveEvents:[
+    {c:'a',t:'HP-07 pressure update: 179 PSI (−1 PSI)',m:'JUST NOW'},
+    {c:'g',t:'Maintenance crew dispatched to HP-07',m:'0:01 AGO'},
+    {c:'b',t:'Shift manager alert sent via NEXUS-PM',m:'0:04 AGO'},
+    {c:'r',t:'HP-07 entering CRITICAL watch window',m:'0:08 AGO'},
+  ],
+};
+
+// ══════════════════════════════════════════════════
+//   RENDER ENGINE
+// ══════════════════════════════════════════════════
+const cc = c => ({g:'var(--ng)',a:'var(--na)',r:'var(--nr)',b:'var(--nb)'}[c]);
+const icSvg = c => ({
+  r:'<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
+  a:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>',
+  g:'<circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>',
+  b:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+}[c]||'');
+
+function renderKPIs(){
+  document.getElementById('kpiRow').innerHTML=DB.kpis.map(k=>`<div class="kpi ${k.cls}"><div class="klbl">${k.label}</div><div class="kval">${k.val}</div><div class="ksub">${k.sub}</div></div>`).join('');
+}
+function renderEquipment(){
+  document.getElementById('eqList').innerHTML=DB.equipment.map(e=>`
+    <div class="eqr">
+      <div class="eqic ${e.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${icSvg(e.color)}</svg></div>
+      <div style="flex:1;"><div class="eqn">${e.name}</div><div class="eqs">${e.sub}</div></div>
+      <div class="ebw"><div class="eblbl">${e.load}% load</div><div class="ebbg"><div class="ebbf" style="width:${e.load}%;background:${cc(e.color)};"></div></div></div>
+      <span class="rb ${e.risk.replace('medium','med')}">${e.risk.toUpperCase()}</span>
+    </div>`).join('');
+}
+function renderActivity(){
+  document.getElementById('actFeed').innerHTML=DB.activity.map(a=>`<div class="ai"><div class="dot ${a.c}"></div><div><div class="at">${a.t}</div><div class="atm">${a.m}</div></div></div>`).join('');
+}
+function renderFloor(){
+  document.getElementById('floorRow').innerHTML=DB.equipment.map(e=>`<div class="feq" title="${e.name}"><svg width="58" height="58" viewBox="0 0 60 60">${e.svg}</svg><div class="flbl" style="color:${e.lc}">${e.lbl}</div><div class="fsub" style="color:${e.ls}">${e.lsub}</div></div>`).join('');
+}
+function renderSensorTable(){
+  const tm={ok:'tok',warn:'twn',crit:'tcr',info:'tif'},lm={ok:'NORMAL',warn:'WARNING',crit:'CRITICAL',info:'INFO'};
+  document.getElementById('sensTable').innerHTML=`<thead><tr><th>ASSET</th><th>SENSOR</th><th>VALUE</th><th>NORMAL RANGE</th><th>STATUS</th></tr></thead><tbody>${DB.sensorReadings.map(r=>`<tr><td style="font-family:var(--fm);font-size:10px;">${r.asset}</td><td>${r.sensor}</td><td style="font-family:var(--fm);font-size:11px;color:${r.st==='crit'?'var(--nr)':r.st==='warn'?'var(--na)':'var(--ng)'};">${r.val}</td><td style="font-family:var(--fm);font-size:10px;color:var(--tm);">${r.normal}</td><td><span class="${tm[r.st]}">${lm[r.st]}</span></td></tr>`).join('')}</tbody>`;
+}
+function renderTrendChart(){
+  const canvas=document.getElementById('trendChart');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.parentElement.offsetWidth||400;
+  canvas.height=72;
+  const data=DB.trendData,w=canvas.width,h=72,min=80,max=100;
+  const pts=data.map((v,i)=>({x:(i/(data.length-1))*(w-20)+10,y:h-((v-min)/(max-min))*(h-12)-6}));
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath();ctx.moveTo(pts[0].x,h);pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(pts[pts.length-1].x,h);ctx.closePath();
+  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,255,136,.25)');g.addColorStop(1,'rgba(0,255,136,0)');ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));ctx.strokeStyle='rgba(0,255,136,.8)';ctx.lineWidth=2;ctx.stroke();
+  pts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle='#00ff88';ctx.fill();});
+  const days=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  ctx.fillStyle='rgba(180,220,200,.4)';ctx.font='8px Share Tech Mono,monospace';
+  pts.forEach((p,i)=>ctx.fillText(days[i],p.x-7,h-1));
+}
+function renderGantt(){
+  const days=['MON 17','TUE 18','WED 19','THU 20','FRI 21','SAT 22','SUN 23'];
+  document.getElementById('ganttChart').innerHTML=`<div class="ghdr">${days.map(d=>`<div class="gday">${d}</div>`).join('')}</div>${DB.ganttTasks.map(t=>`<div class="grow"><div class="glbl">${t.label}</div><div class="gtrk"><div class="gbar ${t.cls}" style="left:${t.start}%;width:${t.len}%;">${t.txt}</div></div></div>`).join('')}`;
+}
+function renderScheduleTable(){
+  document.getElementById('schedBody').innerHTML=DB.tasks.map((t,i)=>`
+    <tr class="srow" data-prio="${t.prio}">
+      <td style="font-family:var(--fm);font-size:10px;color:var(--tm);">${t.no}</td>
+      <td><div style="font-weight:600;">${t.asset}</div><div style="font-family:var(--fm);font-size:9px;color:var(--tm);">${t.aid}</div></td>
+      <td>${t.task}</td>
+      <td><span style="font-family:var(--fm);font-size:10px;color:${t.dc};">${t.due}</span></td>
+      <td><span class="pp ${t.prio}">${t.pl}</span></td>
+      <td style="font-family:var(--fm);font-size:10px;">${t.est}</td>
+      <td><span class="${t.stc}">${t.st}</span></td>
+      <td>
+        <button class="rt" onclick="toggleR('rd${i}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>AI REASONING</button>
+        <div class="rdrop" id="rd${i}"><div class="ail">🤖 NEXUS-PM AI ANALYSIS</div>${t.reason}</div>
+      </td>
+    </tr>`).join('');
+  document.getElementById('completedBody').innerHTML=DB.completed.map(c=>`<tr><td style="font-family:var(--fm);font-size:10px;color:var(--tm);">${c.no}</td><td>${c.asset}</td><td>${c.task}</td><td style="font-family:var(--fm);font-size:10px;color:var(--tm);">${c.date}</td><td style="font-family:var(--fm);font-size:10px;">${c.tech}</td><td><span class="tok">${c.out}</span></td></tr>`).join('');
+}
+function renderLogHistory(){
+  const tm={ok:'tok',warn:'twn',crit:'tcr',info:'tif'},lm={ok:'OK',warn:'WARNING',crit:'CRITICAL',info:'INFO'};
+  document.getElementById('logHistBody').innerHTML=DB.logHistory.map(l=>`<tr><td style="font-family:var(--fm);font-size:10px;color:var(--tm);">${l.ts}</td><td style="font-family:var(--fm);font-size:10px;">${l.asset}</td><td>${l.event}</td><td><span class="${tm[l.sev]}">${lm[l.sev]}</span></td><td style="font-family:var(--fm);font-size:10px;">${l.tech}</td><td style="font-family:var(--fm);font-size:10px;color:var(--tm);">${l.res}</td></tr>`).join('');
+}
+function renderHeatmap(){
+  const grid=document.getElementById('hmGrid');grid.innerHTML='';
+  DB.heatmapData.forEach(eq=>{
+    const cell=document.createElement('div');cell.className='hmc';
+    const r=eq.risk;
+    cell.style.background=r>=.75?`rgba(255,51,102,${.4+r*.5})`:r>=.4?`rgba(255,170,0,${.3+r*.8})`:`rgba(0,255,136,${.2+(1-r)*.6})`;
+    cell.setAttribute('data-tip',`${eq.name}: ${Math.round(r*100)}% risk`);
+    grid.appendChild(cell);
+  });
+  document.getElementById('riskRank').innerHTML=DB.riskRanking.map(r=>{
+    const col=cc(r.cls);
+    const fc=r.cls==='r'?'rgba(255,51,102,.7)':r.cls==='a'?'rgba(255,170,0,.7)':r.cls==='b'?'rgba(0,212,255,.6)':'rgba(0,255,136,.5)';
+    return `<div class="rkbr"><div class="rkv" style="color:${col};text-shadow:0 0 10px ${col};">${r.risk}%</div><div style="flex:1;"><div style="font-family:var(--fb);font-size:12px;font-weight:600;margin-bottom:3px;">${r.name}</div><div class="rkfw"><div class="rkff" style="width:${r.risk}%;background:${fc};box-shadow:0 0 6px ${fc};"></div></div></div></div>`;
+  }).join('');
+  const sc=s=>s>=75?'var(--nr)':s>=40?'var(--na)':'var(--ng)';
+  document.getElementById('riskDetailBody').innerHTML=DB.riskDetail.map(r=>`<tr><td style="font-family:var(--fm);font-size:10px;">${r.asset}</td><td><span style="font-family:var(--fd);font-size:14px;font-weight:900;color:${sc(r.score)};text-shadow:0 0 10px ${sc(r.score)};">${r.score}%</span></td><td style="font-family:var(--fm);font-size:10px;color:var(--nr);">${r.pf}</td><td style="font-family:var(--fm);font-size:10px;color:var(--na);">${r.sf}</td><td style="font-family:var(--fm);font-size:10px;">${r.pred}</td><td><span class="${r.score>=75?'tcr':r.score>=40?'twn':'tok'}">${r.action}</span></td></tr>`).join('');
+}
+function renderAIPanel(){
+  document.getElementById('aiqStats').innerHTML=DB.aiqStats.map(s=>`<div class="stbox ${s.cls}" ${s.id?`id="${s.id}"`:''} ><div class="stvl">${s.val}</div><div class="stlbl">${s.label}</div></div>`).join('');
+  document.getElementById('aiqAlerts').innerHTML=DB.activity.slice(0,3).map(a=>`<div style="display:flex;gap:8px;padding:7px 0;border-bottom:1px solid rgba(0,255,136,.04);"><div class="dot ${a.c}" style="margin-top:3px;flex-shrink:0;"></div><div><div style="font-family:var(--fb);font-size:11px;color:var(--tp);">${a.t}</div><div style="font-family:var(--fm);font-size:8px;color:var(--tm);margin-top:1px;">${a.m}</div></div></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+//   UI ACTIONS
+// ══════════════════════════════════════════════════
+function sw(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  if(id==='dashboard') setTimeout(renderTrendChart,50);
+}
+function toggleR(id){document.getElementById(id).classList.toggle('open');}
+function filterP(p,btn){
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  document.querySelectorAll('.srow').forEach(r=>r.style.display=(p==='all'||r.dataset.prio===p)?'':'none');
+}
+
+// SCAN
+function startScan(){
+  const ov=document.getElementById('scanOv'),fill=document.getElementById('scanFill'),st=document.getElementById('scanSt'),ct=document.getElementById('scanCt');
+  const txt=document.getElementById('logInput').value.trim();
+  const total=txt?txt.split('\n').filter(l=>l.trim()).length:18;
+  ov.classList.add('active');fill.style.width='0%';
+  const steps=[[.15,'TOKENIZING LOG ENTRIES...'],[.35,'PATTERN MATCHING ANOMALIES...'],[.55,'CROSS-REFERENCING FAILURE DATABASE...'],[.75,'COMPUTING RISK PROBABILITIES...'],[.92,'GENERATING AI RECOMMENDATIONS...'],[1,'ANALYSIS COMPLETE ✓']];
+  let idx=0;
+  const iv=setInterval(()=>{
+    if(idx<steps.length){const[pct,msg]=steps[idx++];fill.style.width=(pct*100)+'%';st.textContent=msg;ct.textContent=`${Math.round(pct*total)} / ${total} entries processed`;}
+    else{clearInterval(iv);setTimeout(()=>{ov.classList.remove('active');document.getElementById('fph').style.display='none';renderFindings();document.getElementById('findRes').classList.add('show');},500);}
+  },600);
+}
+function renderFindings(){
+  document.getElementById('findRes').innerHTML=`
+    <div class="fi crit"><div class="fitg">⚠ CRITICAL FINDING</div><div class="fitn">Imminent Hydraulic Failure — HP-07</div><div class="fid">Compound failure pattern: oil pressure decay (180→174 PSI over 36 min) + vibration spikes (340% above normal). Matches pre-failure signature of HP-05 (2023-11-12) — 18hr downtime.</div><div class="fic">🎯 Confidence: 94.2% · Predicted failure: 48–72 hrs · Action: Emergency overhaul today</div></div>
+    <div class="fi warn"><div class="fitg">▲ WARNING PATTERN</div><div class="fitn">Bearing Degradation — Conveyor Motor B4</div><div class="fid">Thermal creep: +2.3°C/day over 14 days. Current 79.4°C — will breach 85°C threshold in 5–7 days without intervention.</div><div class="fic">🎯 Confidence: 81.7% · Time-to-threshold: 5–7 days · Action: Bearing replacement Mar 18</div></div>
+    <div class="fi info"><div class="fitg">ℹ MAINTENANCE NOTE</div><div class="fitn">Lubrication Overdue — Cooling Tower CT-1</div><div class="fid">Lubrication last logged 47 days ago (schedule: every 30 days). No anomaly detected, but schedule adherence reduces summer-season failure risk.</div><div class="fic">🎯 Confidence: 99.0% · No immediate risk · Action: Schedule Mar 19</div></div>`;
+}
+
+// CSV
+function exportCSV(){
+  const rows=[['#','Asset','Task','Due','Priority','Est Time','Status']];
+  DB.tasks.forEach(t=>rows.push([t.no,t.asset,t.task,t.due,t.pl,t.est,t.st]));
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='nexus-pm-schedule.csv';a.click();
+}
+
+// ═══ AI QUERY ═══
+let aiqCount=0,queryHistory=[];
+function aiqSugg(el){document.getElementById('aiqInput').value=el.textContent;aiqSend();}
+function aiqSend(){
+  const inp=document.getElementById('aiqInput');
+  const txt=inp.value.trim();if(!txt)return;inp.value='';
+  aiqCount++;
+  const qc=document.getElementById('qCount');if(qc)qc.querySelector('.stvl').textContent=aiqCount;
+  appendMsg('user',txt,'aiqMsgs');
+  const tid=appendTyping('aiqMsgs');
+  queryHistory.unshift({q:txt,t:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+  if(queryHistory.length>8)queryHistory.pop();
+  renderQueryHist();
+  setTimeout(()=>{removeTyping(tid);appendMsg('ai',getReply(txt),'aiqMsgs');},1200+Math.random()*700);
+}
+function getReply(txt){
+  const t=txt.toLowerCase();
+  if(t.includes('hp-07')||t.includes('hydraulic')||t.includes('hp07'))return DB.aiResponses['hp-07'];
+  if(t.includes('conveyor')||t.includes('motor')||t.includes('b4'))return DB.aiResponses['conveyor'];
+  if(t.includes('cost')||t.includes('saving')||t.includes('roi'))return DB.aiResponses['cost'];
+  if(t.includes('risk')||t.includes('top')||t.includes('danger')||t.includes('failure'))return DB.aiResponses['risk'];
+  if(t.includes('report')||t.includes('summary')||t.includes('generate'))return DB.aiResponses['report'];
+  if(t.includes('mtbf')||t.includes('mean time'))return DB.aiResponses['mtbf'];
+  if(t.includes('overdue')||t.includes('missed'))return DB.aiResponses['overdue'];
+  return `I searched the NEXUS-PM database for <em>"${txt}"</em>. For precise results, ask about a specific asset (HP-07, Motor B4, GEN-A), request a report type (cost savings, MTBF, overdue tasks), or navigate to the Schedule or Risk panels for visual analysis.`;
+}
+function renderQueryHist(){
+  const el=document.getElementById('queryHist');
+  el.innerHTML=queryHistory.length?queryHistory.map(q=>`<div class="qhi" onclick="document.getElementById('aiqInput').value='${q.q.replace(/'/g,"\\'")}';aiqSend()"><div class="qhq">${q.q}</div><div class="qht">${q.t}</div></div>`).join(''):`<div style="font-family:var(--fm);font-size:9px;color:var(--tm);text-align:center;padding:20px 0;">No queries yet</div>`;
+}
+function appendMsg(role,text,feedId){
+  const feed=document.getElementById(feedId);
+  const div=document.createElement('div');div.className=`msg ${role}`;
+  div.innerHTML=`<div class="mic">${role==='ai'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'}</div><div class="mbub">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div>`;
+  feed.appendChild(div);feed.scrollTop=feed.scrollHeight;
+}
+let tc=0;
+function appendTyping(feedId){
+  const id='tp-'+(++tc);const feed=document.getElementById(feedId);
+  const div=document.createElement('div');div.className='msg ai';div.id=id;
+  div.innerHTML=`<div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4"/></svg></div><div class="mbub"><div class="tdots"><span></span><span></span><span></span></div></div>`;
+  feed.appendChild(div);feed.scrollTop=feed.scrollHeight;return id;
+}
+function removeTyping(id){const el=document.getElementById(id);if(el)el.remove();}
+
+// ═══ FLOATING CHAT ═══
+let cwOpen=false;
+function toggleCW(){cwOpen=!cwOpen;const w=document.getElementById('cwWin');if(cwOpen){w.style.display='flex';w.classList.add('open');}else{w.classList.remove('open');setTimeout(()=>{if(!cwOpen)w.style.display='none';},300);}}
+function cwSugg(el){document.getElementById('cwInput').value=el.textContent;cwSend();}
+function cwSend(){const inp=document.getElementById('cwInput');const txt=inp.value.trim();if(!txt)return;inp.value='';appendMsg('user',txt,'cwMsgs');const tid=appendTyping('cwMsgs');setTimeout(()=>{removeTyping(tid);appendMsg('ai',getReply(txt),'cwMsgs');},1100+Math.random()*600);}
+
+// CLOCK
+function updateClock(){const n=new Date(),p=x=>String(x).padStart(2,'0');document.getElementById('clock').textContent=`${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())} IST`;}
+setInterval(updateClock,1000);updateClock();
+
+// LIVE TICKER
+let liveIdx=0;
+setInterval(()=>{
+  if(liveIdx>=DB.liveEvents.length)return;
+  const evt=DB.liveEvents[liveIdx++];
+  const feed=document.getElementById('actFeed');if(!feed)return;
+  const item=document.createElement('div');item.className='ai';
+  item.innerHTML=`<div class="dot ${evt.c}"></div><div><div class="at">${evt.t}</div><div class="atm">${evt.m} · LIVE</div></div>`;
+  feed.insertBefore(item,feed.firstChild);
+  if(feed.children.length>8)feed.removeChild(feed.lastChild);
+},9000);
+
+// INIT
+(function init(){
+  renderKPIs();renderEquipment();renderActivity();renderFloor();renderSensorTable();
+  renderGantt();renderScheduleTable();renderLogHistory();renderHeatmap();renderAIPanel();
+  setTimeout(renderTrendChart,100);
+  window.addEventListener('resize',renderTrendChart);
+})();
+</script>
+</body>
+</html>
